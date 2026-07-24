@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -17,29 +18,39 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useApp } from '@/context/AppContext';
 
-const SUGGESTED_IMAGES = [
-  'https://images.unsplash.com/photo-1520975916090-3105956dac38?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1516251193007-45ef944ab0c6?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1526779259212-939e64788e3c?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1521295121783-8a321d551ad2?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1522199755839-a2bacb67c546?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=800&q=80',
-];
-
 export default function AddPostScreen() {
   const router = useRouter();
   const { addPost } = useApp();
   const [caption, setCaption] = useState('');
-  const [imageUrl, setImageUrl] = useState<string>(SUGGESTED_IMAGES[0]);
-  const [customUrl, setCustomUrl] = useState('');
+  const [imageUri, setImageUri] = useState<string | null>(null);
 
-  const handlePublish = () => {
-    const final = customUrl.trim() || imageUrl;
-    if (!final) {
-      Alert.alert('Image requise', 'Sélectionnez ou renseignez une image.');
+  const pickImage = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        'Permission requise',
+        'Autorisez l’accès à vos photos pour choisir une image.',
+      );
       return;
     }
-    addPost(final, caption.trim() || undefined);
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      quality: 0.9,
+    });
+
+    if (!result.canceled && result.assets.length > 0) {
+      setImageUri(result.assets[0].uri);
+    }
+  };
+
+  const handlePublish = () => {
+    if (!imageUri) {
+      Alert.alert('Image requise', 'Sélectionnez une photo depuis vos fichiers.');
+      return;
+    }
+    addPost(imageUri, caption.trim() || undefined);
     router.back();
   };
 
@@ -59,45 +70,29 @@ export default function AddPostScreen() {
         </View>
 
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
-          <Text style={styles.label}>Aperçu</Text>
-          <View style={styles.preview}>
-            <Image
-              source={{ uri: customUrl.trim() || imageUrl }}
-              style={styles.previewImage}
-              contentFit="cover"
-            />
-          </View>
+          <Text style={styles.label}>Photo</Text>
 
-          <Text style={styles.label}>Choisir une image</Text>
-          <View style={styles.grid}>
-            {SUGGESTED_IMAGES.map((url) => {
-              const selected = imageUrl === url && !customUrl.trim();
-              return (
-                <Pressable
-                  key={url}
-                  onPress={() => {
-                    setImageUrl(url);
-                    setCustomUrl('');
-                  }}
-                  style={[
-                    styles.thumbWrapper,
-                    selected && styles.thumbSelected,
-                  ]}>
-                  <Image source={{ uri: url }} style={styles.thumb} contentFit="cover" />
-                </Pressable>
-              );
-            })}
-          </View>
+          {imageUri ? (
+            <View style={styles.preview}>
+              <Image
+                source={{ uri: imageUri }}
+                style={styles.previewImage}
+                contentFit="cover"
+              />
+            </View>
+          ) : (
+            <Pressable style={styles.placeholder} onPress={pickImage}>
+              <Ionicons name="image-outline" size={40} color="#0AB1B1" />
+              <Text style={styles.placeholderText}>Aucune photo sélectionnée</Text>
+            </Pressable>
+          )}
 
-          <Text style={styles.label}>Ou coller une URL d&apos;image</Text>
-          <TextInput
-            value={customUrl}
-            onChangeText={setCustomUrl}
-            placeholder="https://…"
-            placeholderTextColor="#999"
-            autoCapitalize="none"
-            style={styles.input}
-          />
+          <Pressable style={styles.pickBtn} onPress={pickImage}>
+            <Ionicons name="folder-open-outline" size={18} color="#fff" />
+            <Text style={styles.pickBtnText}>
+              {imageUri ? 'Changer de photo' : 'Choisir depuis mes fichiers'}
+            </Text>
+          </Pressable>
 
           <Text style={styles.label}>Légende</Text>
           <TextInput
@@ -140,25 +135,35 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   preview: {
-    height: 200,
+    height: 260,
     borderRadius: 20,
     backgroundColor: '#eee',
     overflow: 'hidden',
   },
   previewImage: { width: '100%', height: '100%' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  thumbWrapper: {
-    width: '30%',
-    aspectRatio: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
+  placeholder: {
+    height: 220,
+    borderRadius: 20,
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: '#e0e0e0',
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: '#fafafa',
   },
-  thumbSelected: {
-    borderColor: '#0AB1B1',
+  placeholderText: { color: '#666', fontSize: 14 },
+  pickBtn: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#0AB1B1',
+    paddingVertical: 12,
+    borderRadius: 30,
   },
-  thumb: { width: '100%', height: '100%' },
+  pickBtnText: { color: '#fff', fontWeight: '700' },
   input: {
     borderWidth: 1,
     borderColor: '#e0e0e0',

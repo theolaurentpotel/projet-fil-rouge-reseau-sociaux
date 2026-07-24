@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "fil-rouge-react-native",
-    "slug": "fil-rouge-react-native",
+    "slug": "theoexpofirst",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.theolaurentsteam.theoexpofirst"
     },
     "web": {
       "output": "static",
@@ -43,6 +44,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "061fe6b0-d3f1-402b-9e34-bd1bea02f4a6"
+      }
+    },
+    "owner": "theolaurents-team"
   }
 }
